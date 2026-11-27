@@ -13,6 +13,10 @@
 + 攻击者主机打开:  ``chrome://inspect/#devices`` ，点击 ``Configure...``，添加攻击者主机IP和端口号。
 + 打开控制台输入： ``require('child_process').exec('calc.exe')``
 + 注： ``Electron < 1.8.2-beta.4、1.7.11、1.6.16 的版本`` 存在调试功能引起的RCE漏洞，攻击者可以通过构造恶意链接来执行任意代码。
++ 如果 ``EnableNodeCliInspectArguments`` 被fuse掉，可以尝试一下注入：
+    - 攻击者可以通过 ``--remote-debugging-port`` 参数来进行调试，但是仅支持本地
+    - 注入 ``--proxy-server=http://`` ,配合 ``--ignore-certificate-errors`` ，实现 **窃取cookie，账号接管** 或 更新方式的 **远程代码执行**
+    - 注入 ``--no-sandbox`` 参数
 
 APP内连接
 ----------------------------------------
