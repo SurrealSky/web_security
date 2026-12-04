@@ -29,6 +29,27 @@
     - ``text/xml``
     - ``video/mp2t`` : iOS WebKit 当 HTML │ ✅（仅 iOS）
 
+绕过
+--------------------------------
+- 前提
+    + 输出最好位于 JS 中，即 <script> 标签内。
+    + 如果输出在非 script 的 HTML 上下文中，且 < > ' " \ 等都被转义，通常基本可以放弃。
+- JS 变量中单引号和反斜杠被转义
+    + 单引号前被加 \，反斜杠本身也被转义，难以直接闭合。
+    + 观察到上下文中有 document.write。
+    + 在 document.write 中，<img>、<svg>、<iframe> 等标签可能受限，优先考虑闭合 <script>： ``</script><script>alert(document.domain)</script>``
+- JS 变量中双引号和 <> 被实体化
+    + 双引号和尖括号被实体化，但反斜杠未处理,利用反斜杠进行闭合。
+    + ``\'-alert(111)//``
+- 单引号、双引号、<、>、\ 全部被 Unicode 转义
+    + 输入位于模板字符串中。
+    + 常规闭合和标签注入受限。
+    + 利用模板字符串插值语法： ``${alert(1)}``
+- 非 script 标签中单双引号、<>、\ 全部被转义
+    + 正常情况下基本GG。
+    + 通过构造合法 JS 语法、闭合上下文字符串/对象、使用逗号运算符、throw、覆盖 toString、window+'' 等方式构造 Payload。
+    + ``&'},x=x=>{throw/**/onerror=alert,1337},toString=x,window+'',{x:'``
+
 技巧
 --------------------------------
 + 盲存储类XSS
@@ -62,6 +83,21 @@
     - 个人资料修改
     - 评论区
     - 文本编辑器（所有功能）
+    - 重定向： ``redirect_to=javascript:alert(document.domain)``
+    - web缓存欺骗xss
+    - ``javascript:alert(document.domain)`` ->生成二维码->手机浏览器打开网站->扫描二维码->弹框
 + 命令
     - ``echo https://www.example.com/ | gau | gf xss| uro | Gxss | kxss | tee xss_output.txt``
     - ``python loxs.py``
+
+self-xss升级为有效漏洞的方法
+--------------------------------
++ Self-XSS + CSRF → 有效存储型 XSS / 账户接管 (ATO)
++ 利用 credentialless iframes 将存储型 Self-XSS 通用化
+    - 利用前提：登录接口无 CSRF 防护；只有chrome浏览器有credentialless属性机制
+    - cookie 属性决定「偷到会话」还是「只能冒用操作」
++ 通过缓存投毒将反射型 Self-XSS 变为大规模存储型 XSS
+    - 找到一个反射型Self-XSS，其响应头包含Cache-Control: public等可缓存指令。
+    - 找到一个未被纳入缓存键（unkeyed） 的输入点（如X-Forwarded-Host头），该输入能影响响应体。
+    - 通过这个未键控的输入点发送包含XSS Payload的请求。CDN会缓存这个被污染的响应。
+    - 在缓存有效期（TTL）内，所有访问该CDN边缘节点的用户都会收到这个包含恶意脚本的响应，无需任何个体交互。

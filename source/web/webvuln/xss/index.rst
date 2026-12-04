@@ -8,3 +8,4 @@ XSS
    classify
    skill
    payload
+   event
