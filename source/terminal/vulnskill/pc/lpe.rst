@@ -34,6 +34,31 @@
 + 用户态 → 内核
     - 驱动 / 内核组件漏洞：IOCTL 无校验、任意写、符号链接攻击、UAF。
 
+文件权限查询
+-----------------------------------------
++ icacls
+    - 查看文件权限：icacls <文件路径>
++ accesschk
+	- 文件权限 ``accesschk.exe Users -sw c:\windows``
+    - 文件夹权限 ``accesschk.exe Users -dsw c:\windows\system32``
+	- 注：默认是文件权限，-d标识文件夹权限。
++ AccessEnum
+	- 扫描整个文件夹或注册表指定分支，并迅速列出所有与默认权限不一致的项
++ powershell
+	- 当前用户文件目录权限 ``powershell -c gci``
+
+任意文件读、写、删除漏洞的利用方式
+-----------------------------------------
+- 创建目录联接
+    + 创建： ``mklink /J link target``
+    + 漏洞场景： **任意文件读取，删除**
+- 对象管理器 symlink + Mount Point
+    + 前提：父目录必须为空
+    + 创建： ``CreateSymlink.exe -p C:\victim_dir\file.txt C:\protected\target.txt``
+    + 不带 -p：只在对象管理器建临时链接（进程存活期间有效，“Press ENTER to exit and delete the symlink”），文件系统路径不一定可达。
+    + 清理： ``DeleteMountPoint.exe C:\victim_dir`` 或 ``rmdir C:\victim_dir``
+    + 漏洞场景： **任意文件读取，写入，删除**
+
 攻击面
 -----------------------------------------
 + 安装包提权
